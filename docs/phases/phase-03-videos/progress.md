@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 5/10 completed
+**SIs:** 8/10 completed
 
 ### SI-03.1 — Dependencies, Configuration and Infrastructure Services
 - **Status:** completed
@@ -29,19 +29,19 @@
 - **Observations:** `removeOnFail: true` so that a completion retry can republish the same job id.
 
 ### SI-03.6 — Upload Initiation with Draft Pre-registration
-- **Status:** pending
-- **Tests:** —
-- **Observations:** —
+- **Status:** completed
+- **Tests:** covered by `video-upload.service` unit and integration specs and `test/videos.e2e-spec.ts` (13 passing)
+- **Observations:** Added `test/support/e2e-app.ts` shared by the video e2e specs.
 
 ### SI-03.7 — Part URLs, Resume and Completion
-- **Status:** pending
-- **Tests:** —
-- **Observations:** —
+- **Status:** completed
+- **Tests:** unit specs of completion, ownership and expiry; e2e of upload, resume and completion
+- **Observations:** Storage `EntityTooSmall` is reported as `UPLOAD_SIZE_MISMATCH`.
 
 ### SI-03.8 — Video Data, Streaming and Download
-- **Status:** pending
-- **Tests:** —
-- **Observations:** —
+- **Status:** completed
+- **Tests:** `videos.service` unit 3 passing; e2e of details, 206 range, attachment download and thumbnail
+- **Observations:** The e2e marks videos ready through the lifecycle service; the real worker is exercised in SI-03.9 and SI-03.10.
 
 ### SI-03.9 — Video Worker
 - **Status:** pending

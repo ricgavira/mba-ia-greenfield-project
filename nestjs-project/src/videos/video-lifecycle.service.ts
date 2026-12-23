@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Video, VideoStatus, type VideoMetadata } from './entities/video.entity';
+import {
+  Video,
+  VideoStatus,
+  type VideoMetadata,
+} from './entities/video.entity';
 import { MAX_ERROR_REASON_LENGTH } from './videos.constants';
 
 export interface ProcessingResult {

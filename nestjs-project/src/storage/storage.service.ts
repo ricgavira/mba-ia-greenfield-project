@@ -33,6 +33,9 @@ export interface PresignedGetOptions {
 /** The multipart upload no longer exists (completed, aborted or expired). */
 export class MultipartUploadNotFoundError extends Error {}
 
+/** A part other than the last one is smaller than the S3 minimum (5 MiB). */
+export class MultipartPartTooSmallError extends Error {}
+
 @Injectable()
 export class StorageService implements OnModuleInit {
   private readonly bucket: string;
@@ -238,6 +241,9 @@ export class StorageService implements OnModuleInit {
   private translateUploadError(err: unknown): unknown {
     if (err instanceof NoSuchUpload || (err as Error).name === 'NoSuchUpload') {
       return new MultipartUploadNotFoundError();
+    }
+    if ((err as Error).name === 'EntityTooSmall') {
+      return new MultipartPartTooSmallError();
     }
     return err;
   }

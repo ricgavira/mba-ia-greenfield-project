@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import storageConfig from '../config/storage.config';
 import {
+  MultipartPartTooSmallError,
   MultipartUploadNotFoundError,
   StorageService,
 } from './storage.service';
@@ -54,7 +55,9 @@ describe('StorageService (integration)', () => {
 
     expect(await storage.getObjectSize(key)).toBe(content.length);
     const download = await fetch(await storage.presignInternalGet(key, 60));
-    expect(Buffer.from(await download.arrayBuffer()).equals(content)).toBe(true);
+    expect(Buffer.from(await download.arrayBuffer()).equals(content)).toBe(
+      true,
+    );
   });
 
   it('serves byte ranges and the requested content disposition', async () => {
@@ -74,6 +77,25 @@ describe('StorageService (integration)', () => {
       'attachment; filename="clip.mp4"',
     );
     expect((await response.arrayBuffer()).byteLength).toBe(100);
+  });
+
+  it('rejects a completion whose non-final part is below 5 MiB', async () => {
+    const key = newKey('small-parts.bin');
+    const uploadId = await storage.createMultipartUpload(key, 'video/mp4');
+    for (const partNumber of [1, 2]) {
+      const url = await storage.presignUploadPart(
+        key,
+        uploadId,
+        partNumber,
+        60,
+      );
+      await fetch(url, { method: 'PUT', body: new Uint8Array(1024) });
+    }
+    const parts = await storage.listParts(key, uploadId);
+
+    await expect(
+      storage.completeMultipartUpload(key, uploadId, parts),
+    ).rejects.toBeInstanceOf(MultipartPartTooSmallError);
   });
 
   it('reports a missing object as null', async () => {

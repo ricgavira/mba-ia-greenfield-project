@@ -18,4 +18,7 @@ export const VIDEO_THROTTLE = {
 } as const;
 
 export const PUBLIC_ID_BYTES = 8;
+export const PUBLIC_ID_MAX_ATTEMPTS = 5;
+export const MAX_PART_URLS_PER_REQUEST = 100;
+export const MAX_UPLOAD_PARTS = 10_000;
 export const MAX_ERROR_REASON_LENGTH = 500;
