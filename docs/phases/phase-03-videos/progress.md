@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 8/10 completed
+**SIs:** 9/10 completed
 
 ### SI-03.1 — Dependencies, Configuration and Infrastructure Services
 - **Status:** completed
@@ -44,9 +44,9 @@
 - **Observations:** The e2e marks videos ready through the lifecycle service; the real worker is exercised in SI-03.9 and SI-03.10.
 
 ### SI-03.9 — Video Worker
-- **Status:** pending
-- **Tests:** —
-- **Observations:** —
+- **Status:** completed
+- **Tests:** 17 passing (media service 7, processor unit 7 and integration 2, worker module 1)
+- **Observations:** Smoke run on the Compose `video-worker` container: upload reached `ready`. ffmpeg input is restricted to network protocols and container formats (uploaded playlists are rejected). A file whose container reports no duration ends in `error`.
 
 ### SI-03.10 — End-to-End Flow and Documentation
 - **Status:** pending
