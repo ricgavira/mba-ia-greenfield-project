@@ -13,6 +13,9 @@ docker compose ps   # all services must show status "running"
 Then verify each infrastructure service is actually ready to accept connections — not just running:
 
 - **PostgreSQL:** `docker compose exec db pg_isready -U streamtube` — expect `accepting connections`
+- **Redis:** `docker compose exec redis redis-cli ping` — expect `PONG`
+- **MinIO:** `curl -f http://localhost:9000/minio/health/live`
+- **Video worker:** `docker compose logs video-worker` — no errors (it starts with the stack and does not serve HTTP)
 
 Only start the NestJS dev server (`npm run start:dev`) when the user **explicitly** asks to run the application — never as part of "start the environment".
 
@@ -34,6 +37,10 @@ docker compose exec nestjs-api npm run start:dev
 Services:
 - `nestjs-api` — NestJS API, port `3000`
 - `db` — PostgreSQL 17, port `5432`, database `streamtube`, user/password `streamtube`
+- `redis` — Redis 7, job queue (internal only)
+- `minio` — S3-compatible storage, API port `9000`, console `9001`, user `streamtube`, password `streamtube-secret` (image `pgsty/minio`)
+- `video-worker` — consumes the video processing queue (`npm run start:worker:dev`); restart it after changing worker code: `docker compose restart video-worker`
+- `mailpit` — SMTP capture, ports `1025` / `8025`
 
 All verification and teardown commands run on the **host machine**:
 
@@ -62,6 +69,8 @@ docker compose down
 npm run start:dev                        # Dev server with hot-reload
 npm run build                            # Compile to dist/
 npm run start:prod                       # Run compiled build
+npm run start:worker                     # Run the compiled video worker
+npm run migration:run                    # Apply database migrations
 
 npm test                                 # Unit tests
 npm run test:watch                       # Unit tests in watch mode
@@ -119,7 +128,8 @@ Conventions for **how to write** each kind of test (mocking patterns, AAA struct
 
 These settings are required in `package.json` (jest config) and `test/jest-e2e.json` for the project's tests to work correctly:
 
-- `setupFiles: ["dotenv/config"]` — without this, `.env` is not loaded inside the Jest process. `DB_HOST`, `JWT_SECRET`, etc. fall back to undefined or to the host's `localhost`, breaking container-to-container DNS.
+- `setupFiles: ["dotenv/config", ".../src/test/setup-env.ts"]` — `dotenv` loads `.env` inside the Jest process (without it `DB_HOST`, `JWT_SECRET`, etc. are undefined); `setup-env.ts` then gives tests their own queue prefix and bucket, so the running `video-worker` does not consume test jobs.
+- `testTimeout: 60000` — compiling with `ts-jest` over the bind mount can exceed Jest's 5 s default.
 - `testRegex: '.*\\.(spec|integration-spec)\\.ts$'` — covers both unit (`*.spec.ts`) and integration (`*.integration-spec.ts`) suffixes.
 
 Do not add new test-file suffixes; if a new test type is needed, update the regex deliberately.
@@ -155,6 +165,16 @@ NestJS with standard module structure. Source lives in `src/`, compiled output i
 - **Decorators:** `emitDecoratorMetadata` + `experimentalDecorators` enabled — required for NestJS DI
 - **Prettier:** single quotes, trailing commas everywhere
 - **ESLint:** `no-explicit-any` allowed; `no-floating-promises` and `no-unsafe-argument` are warnings
+
+## Videos and Background Processing
+
+- `src/videos/` — entity, upload and read services, controller, job producer; `VideosCoreModule` is shared with the worker
+- `src/storage/` — `StorageService`, the only place that talks to S3/MinIO
+- `src/queue/` — BullMQ connection
+- `src/video-processing/` — `VideoProcessor` (queue consumer) and `MediaService` (ffprobe/ffmpeg)
+- `src/worker.ts` / `src/worker.module.ts` — worker entry point (no HTTP)
+
+Tests for storage, queue and processing run against the real Compose services (MinIO, Redis, FFmpeg); do not mock them in integration or e2e tests.
 
 ## REST Conventions
 
