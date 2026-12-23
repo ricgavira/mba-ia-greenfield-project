@@ -71,6 +71,7 @@ npm run build                            # Compile to dist/
 npm run start:prod                       # Run compiled build
 npm run start:worker                     # Run the compiled video worker
 npm run migration:run                    # Apply database migrations
+npm run openapi:export                   # Build (rewrites dist/) and regenerate openapi.json
 
 npm test                                 # Unit tests
 npm run test:watch                       # Unit tests in watch mode
