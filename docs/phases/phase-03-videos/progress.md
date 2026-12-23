@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
-**Status:** in_progress
-**SIs:** 9/10 completed
+**Status:** completed
+**SIs:** 10/10 completed
 
 ### SI-03.1 — Dependencies, Configuration and Infrastructure Services
 - **Status:** completed
@@ -49,7 +49,7 @@
 - **Observations:** Smoke run on the Compose `video-worker` container: upload reached `ready`. ffmpeg input is restricted to network protocols and container formats (uploaded playlists are rejected). A file whose container reports no duration ends in `error`.
 
 ### SI-03.10 — End-to-End Flow and Documentation
-- **Status:** pending
-- **Tests:** —
-- **Observations:** —
+- **Status:** completed
+- **Tests:** 2 passing (`test/video-processing.e2e-spec.ts`: ready with identical stream and download bytes; invalid file ends in `error`)
+- **Observations:** `openapi.json` exported; `CLAUDE.md` files, testing guide notes and architecture diagram updated.
 

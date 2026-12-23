@@ -10,7 +10,7 @@ More info in the project overview: [docs/project-plan.md](docs/project-plan.md)
 
 This is a monorepo with two main areas:
 
-- `nestjs-project/` — Backend API (NestJS 11, TypeScript, Express). Contains modules for users, channels, videos, comments, etc.
+- `nestjs-project/` — Backend API and video worker (NestJS 11, TypeScript, Express). Contains modules for auth, users, channels, videos, storage, queue and video processing.
 - `docs/` — Project documentation, architecture diagrams, and planning.
 - `next-frontend/` (Next.js) — not yet initialized
 
@@ -19,11 +19,11 @@ This is a monorepo with two main areas:
 See `docs/diagrams/software-arch.mermaid` for the full diagram. Key containers:
 
 - **Frontend** (Next.js) → calls API via REST, streams from Object Storage
-- **API** (Nest.js) → business rules, auth, reads/writes DB, uploads to storage, publishes jobs to queue, sends emails
+- **API** (Nest.js) → business rules, auth, reads/writes DB, signs storage URLs (video bytes never pass through it), publishes jobs to queue, sends emails
 - **Video Worker** (FFmpeg) → consumes jobs from queue, processes videos, updates DB and storage
 - **Database** (PostgreSQL) → users, channels, videos, comments, likes
 - **Object Storage** (S3/MinIO) → video files and thumbnails
-- **Message Queue** (TBD) → video processing job queue
+- **Message Queue** (BullMQ on Redis) → video processing job queue
 - **Email Service** (SMTP) → account confirmation and password recovery
 
 ## Docker Networking
@@ -36,6 +36,26 @@ Inside a container, `localhost` refers to the container itself, not the host mac
 - **Wrong:** `DB_HOST=localhost`
 
 This applies to all environment variables, configuration files, and code that references service hosts.
+
+The only exception is `S3_PUBLIC_ENDPOINT` (`http://localhost:9000` locally): it is not used to connect, only to sign the URLs that a browser or other client outside Docker will open.
+
+## Videos
+
+Upload, processing, streaming and download of videos (phase 03; decisions in `docs/decisions/technical-decisions-phase-03-videos.md`, plan in `docs/phases/phase-03-videos/`).
+
+**Flow:** `POST /videos` creates the video as `draft` and opens an S3 multipart upload → the client asks for part URLs and sends the bytes straight to the storage (up to 10 GiB, resumable) → `POST /videos/{publicId}/upload/completion` checks the size, moves it to `processing` and queues `process-video` → the `video-worker` container reads it with `ffprobe`/`ffmpeg`, stores a thumbnail and marks it `ready`, or `error` with a reason.
+
+| Route (`/videos/...`) | Access |
+|---|---|
+| `POST /videos`, `POST {publicId}/upload/part-urls`, `GET {publicId}/upload/parts`, `POST {publicId}/upload/completion`, `GET {publicId}/status` | Owner of the channel |
+| `GET {publicId}`, `{publicId}/stream`, `{publicId}/download`, `{publicId}/thumbnail` | Public, `ready` videos only |
+
+- `stream`, `download` and `thumbnail` answer `302` to a presigned storage URL; the storage serves `Range` requests (`206`).
+- `public_id` (11 random characters) identifies a video in URLs; the database `id` is never exposed.
+- Storage keys: `videos/{id}/source` and `videos/{id}/thumbnail.jpg` in one private bucket.
+- Status only moves `draft → processing → ready | error` (conditional updates in `VideoLifecycleService`).
+- Video routes allow 300 requests per minute per IP (the global limit is 10).
+- Abandoned uploads expire in the storage (MinIO default, 24 h); the draft row remains.
 
 ## Working Principles
 
