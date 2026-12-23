@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 3/10 completed
+**SIs:** 5/10 completed
 
 ### SI-03.1 — Dependencies, Configuration and Infrastructure Services
 - **Status:** completed
@@ -19,14 +19,14 @@
 - **Observations:** `VideosCoreModule` moved here from SI-03.4: the app does not boot when `Channel` points to an unregistered entity. Existing specs gained `Video` in their entity lists. The migrations test was already failing before this phase (leftover enum type).
 
 ### SI-03.4 — Video Domain Core
-- **Status:** pending
-- **Tests:** —
+- **Status:** completed
+- **Tests:** public id 2, lifecycle 5, core module 1, channels findByUserId (39 passing in `src/videos` + `src/channels`)
 - **Observations:** —
 
 ### SI-03.5 — Processing Queue Producer
-- **Status:** pending
-- **Tests:** —
-- **Observations:** —
+- **Status:** completed
+- **Tests:** 2 passing (`video-processing.producer`)
+- **Observations:** `removeOnFail: true` so that a completion retry can republish the same job id.
 
 ### SI-03.6 — Upload Initiation with Draft Pre-registration
 - **Status:** pending
