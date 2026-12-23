@@ -90,4 +90,20 @@ describe('ChannelsService (integration)', () => {
       expect(channels).toHaveLength(2);
     });
   });
+
+  describe('findByUserId', () => {
+    it('returns the channel of the user, or null when there is none', async () => {
+      const user = await dataSource.getRepository(User).save({
+        email: 'finder@example.com',
+        password: 'hashed',
+      });
+      const service = new ChannelsService(dataSource);
+
+      expect(await service.findByUserId(user.id)).toBeNull();
+
+      const created = await service.createChannel(user.id, user.email);
+
+      expect((await service.findByUserId(user.id))?.id).toBe(created.id);
+    });
+  });
 });
