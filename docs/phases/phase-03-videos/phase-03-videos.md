@@ -77,6 +77,7 @@ Entregar upload de vídeos de até 10GB sem passar pela API, com pré-cadastro c
 **Technical actions:**
 
 - Create `src/videos/entities/video.entity.ts` and `VideoStatus` enum; add the `videos` relation to `Channel`
+- Create `VideosCoreModule` registering the entity and import it in `AppModule` (`autoLoadEntities` needs it as soon as `Channel` points to `Video`)
 - Generate the migration with the TypeORM CLI
 - Extend `cleanAllTables` to clear `videos` first
 - Extend the migration runner test with the new migration and drop the enum types in its setup (it currently fails when the database was already migrated)
@@ -105,7 +106,7 @@ Entregar upload de vídeos de até 10GB sem passar pela API, com pré-cadastro c
 
 - Create `src/videos/public-id.util.ts` (`randomBytes(8)` in base64url)
 - Create `VideoLifecycleService` with conditional updates `draft→processing`, `processing→ready`, `processing→error`
-- Create `VideosCoreModule` (entity + lifecycle service), shared by API and worker
+- Provide the lifecycle service in `VideosCoreModule`, shared by API and worker
 - Add `ChannelsService.findByUserId`
 
 **Tests:**
