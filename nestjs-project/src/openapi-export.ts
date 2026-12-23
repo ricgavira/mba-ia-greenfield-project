@@ -10,6 +10,8 @@ export async function exportSpec(outputPath = 'openapi.json'): Promise<void> {
   await app.close();
 }
 
+// The script runs the compiled file: the Swagger CLI plugin, which describes
+// the DTO fields, is only applied by `nest build`.
 if (require.main === module) {
-  void exportSpec();
+  void exportSpec(process.argv[2]);
 }

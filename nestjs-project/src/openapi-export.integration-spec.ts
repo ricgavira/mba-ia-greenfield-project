@@ -1,6 +1,8 @@
+import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { exportSpec } from './openapi-export';
 
 describe('exportSpec (integration)', () => {
@@ -127,5 +129,32 @@ describe('exportSpec (integration)', () => {
         expect((operation.summary as string).length).toBeGreaterThan(0);
       }
     }
+  });
+});
+
+describe('npm run openapi:export (integration)', () => {
+  let schemas: Record<string, { properties?: Record<string, unknown> }>;
+
+  beforeAll(async () => {
+    const outputPath = join(tmpdir(), `openapi-script-${Date.now()}.json`);
+    // Runs the real script: only the build applies the Swagger CLI plugin,
+    // which the ts-jest import above does not.
+    await promisify(execFile)(
+      'npm',
+      ['run', 'openapi:export', '--', outputPath],
+      { timeout: 280_000 },
+    );
+    const exported = JSON.parse(readFileSync(outputPath, 'utf-8')) as {
+      components: { schemas: typeof schemas };
+    };
+    schemas = exported.components.schemas;
+  }, 300_000);
+
+  it.each([
+    ['RegisterDto', ['email', 'password']],
+    ['CreateVideoDto', ['filename', 'content_type', 'size_bytes', 'title']],
+    ['CreatePartUrlsDto', ['part_numbers']],
+  ])('describes the request body of %s', (name, fields) => {
+    expect(Object.keys(schemas[name].properties ?? {})).toEqual(fields);
   });
 });
